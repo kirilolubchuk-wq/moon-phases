@@ -1,0 +1,208 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Фази Місяця 🌙</title>
+<style>
+body {
+  margin: 0;
+  background: #071329;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+}
+h1 { color: #8ccaff; }
+.card {
+  max-width: 850px;
+  margin: 25px auto;
+  padding: 20px;
+  background: #122544;
+  border-radius: 20px;
+}
+canvas {
+  width: 100%;
+  max-width: 750px;
+}
+button {
+  padding: 12px 22px;
+  margin: 7px;
+  border: 0;
+  border-radius: 10px;
+  background: #2589db;
+  color: white;
+  cursor: pointer;
+  font-size: 16px;
+}
+input { width: 85%; accent-color: #54baff; }
+#phase { font-size: 25px; color: #8ccaff; }
+</style>
+</head>
+<body>
+
+<h1>🌙 Фази Місяця</h1>
+<p>Інтерактивна модель Сонця, Землі та Місяця</p>
+
+<div class="card">
+<canvas id="space" width="750" height="430"></canvas>
+
+<h2 id="phase">Молодик</h2>
+<p id="date">8 грудня 2026</p>
+
+<input type="range" id="day" min="0" max="6" value="0">
+
+<br><br>
+<button onclick="play()">▶ Запустити</button>
+<button onclick="pause()">⏸ Пауза</button>
+<button onclick="reset()">↺ Спочатку</button>
+</div>
+
+<script>
+const canvas = document.getElementById("space");
+const ctx = canvas.getContext("2d");
+const slider = document.getElementById("day");
+
+const dates = [
+"8 грудня 2026",
+"9 грудня 2026",
+"10 грудня 2026",
+"11 грудня 2026",
+"12 грудня 2026",
+"13 грудня 2026",
+"14 грудня 2026"
+];
+
+const phases = [
+"Старий серп",
+"Молодик",
+"Молодий серп",
+"Молодий серп",
+"Зростаючий серп",
+"Зростаючий серп",
+"Зростаючий серп"
+];
+
+let timer = null;
+
+function drawMoon(x, y, r, amount) {
+  ctx.save();
+
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.clip();
+
+  ctx.fillStyle = "#171b28";
+  ctx.fillRect(x-r,y-r,2*r,2*r);
+
+  // Освітлена частина справа
+  ctx.fillStyle = "#eee9d8";
+  ctx.beginPath();
+  ctx.arc(x,y,r,-Math.PI/2,Math.PI/2);
+  ctx.ellipse(
+    x,y,r*(1-2*amount),r,
+    0,Math.PI/2,-Math.PI/2,true
+  );
+  ctx.fill();
+
+  ctx.restore();
+
+  ctx.strokeStyle = "#9caecb";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.stroke();
+}
+
+function render() {
+  const day = Number(slider.value);
+  const cx = 340, cy = 215, orbit = 145;
+
+  document.getElementById("phase").textContent = phases[day];
+  document.getElementById("date").textContent = dates[day];
+
+  ctx.clearRect(0,0,750,430);
+
+  // Зірки
+  for(let i=0;i<60;i++) {
+    ctx.fillStyle = "#ffffff";
+    ctx.globalAlpha = 0.35 + (i%4)*0.15;
+    ctx.beginPath();
+    ctx.arc((i*137)%750,(i*83)%430,1.5,0,Math.PI*2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Сонце
+  ctx.fillStyle = "#ffd34e";
+  ctx.beginPath();
+  ctx.arc(65,215,38,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle = "white";
+  ctx.font = "17px Arial";
+  ctx.fillText("Сонце",65,275);
+
+  // Орбіта
+  ctx.strokeStyle = "#7185a5";
+  ctx.setLineDash([6,6]);
+  ctx.beginPath();
+  ctx.arc(cx,cy,orbit,0,Math.PI*2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Земля
+  ctx.fillStyle = "#287dcc";
+  ctx.beginPath();
+  ctx.arc(cx,cy,43,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle = "white";
+  ctx.fillText("Земля",cx-23,cy+72);
+
+  // Місяць рухається по орбіті
+  const angle = Math.PI + day/6*Math.PI*1.15;
+  const mx = cx + orbit*Math.cos(angle);
+  const my = cy + orbit*Math.sin(angle);
+
+  ctx.fillStyle = "#eee9d8";
+  ctx.beginPath();
+  ctx.arc(mx,my,17,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle = "white";
+  ctx.fillText("Місяць",mx-28,my-25);
+
+  // Вигляд фази із Землі
+  const illumination = [0.03,0.01,0.04,0.08,0.13,0.19,0.25][day];
+  drawMoon(625,215,75,illumination);
+
+  ctx.fillStyle = "white";
+  ctx.fillText("Вигляд із Землі",625,325);
+}
+
+function play() {
+  if(timer) return;
+
+  timer = setInterval(() => {
+    slider.value = (Number(slider.value)+1)%7;
+    render();
+  },1200);
+}
+
+function pause() {
+  clearInterval(timer);
+  timer = null;
+}
+
+function reset() {
+  pause();
+  slider.value = 0;
+  render();
+}
+
+slider.addEventListener("input",render);
+render();
+</script>
+</body>
+</html>
